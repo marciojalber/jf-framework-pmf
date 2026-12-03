@@ -72,6 +72,9 @@ class Log
         if ( !defined( 'DIR_LOGS' ) )
             define( 'DIR_LOGS', DIR_BASE . '/products/logs' );
 
+        $error['message']           = isset( $error[ 'message' ][4096] )
+            ? rtrim( substr( $error[ 'message' ], 0, 4096 ) ) . '...'
+            : $error[ 'message' ];
         $log_instance               = new self();
         $log_instance->error        = $error;
         $log_instance->context      = $context;
@@ -145,7 +148,9 @@ class Log
             'request'   => $request,
             'referer'   => $http_referer,
             'trace'     => $this->error[ 'trace' ] ?? '',
-            'env'       => ENV,
+            'env'       => !defined( 'ENV' )
+                ? 'UNDEFINED'
+                : ENV,
             'extra'     => $extra,
         ];
     }
@@ -270,7 +275,9 @@ class Log
         }
         catch ( \Exception $e )
         {
-            $env        = ENV;
+            $env        = !defined( 'ENV' )
+                ? 'UNDEFINED'
+                : ENV;
             $msg        = "Não foi possível conectar ao banco [{$this->schema}] no ambiente [{$env}].";
             die( $msg );
         }

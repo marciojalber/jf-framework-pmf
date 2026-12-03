@@ -53,12 +53,15 @@ class Routine extends \StdClass
         $last_date      = (clone $now)
             ->setDate( $now->format( 'Y' ), $now->format( 'm' ) + 1, 0 )
             ->format( 'd' );
+        
+        // Capture the period that can run
         $range_month    = self::parseRange( $this->month, 1, 12, 'mês' );
         $range_date     = self::parseRange( $this->date, 1, $last_date, 'dia do mês' );
         $range_day      = self::parseRange( $this->day, 1, 7, 'dia da semana' );
         $range_hr       = self::parseRange( $this->hr, 0, 23, 'horas' );
         $range_min      = self::parseRange( $this->min, 0, 59, 'minutos' );
 
+        // Check if now in the range of allowed pieces of allowed period
         if ( !in_array( $now->format( 'm' ), $range_month ) )
             return false;
 
@@ -71,22 +74,23 @@ class Routine extends \StdClass
         if ( !in_array( $now->format( 'H' ), $range_hr ) )
             return false;
 
+        // Check if now in the range of allowed pieces of allowed period
+        if ( $now->format( 'Y' ) != $last_exec->format( 'Y' ) )
+            return 'Y';
+
         if ( $now->format( 'm' ) != $last_exec->format( 'm' ) )
             return 'm';
 
         if ( $now->format( 'd' ) != $last_exec->format( 'd' ) )
             return 'd';
 
-        if ( $now->format( 'N' ) != $last_exec->format( 'N' ) )
-            return 'N';
-
-        if ( $now->format( 'H' ) != $last_exec->format( 'H' ) )
-            return 'H';
-
         foreach ( $range_min as $min )
         {
             if ( $now->format( 'i' ) < $min )
                 break;
+
+            if ( $now->format( 'H' ) != $last_exec->format( 'H' ) )
+                return 'H';
 
             if ( $last_exec->format( 'i' ) < $min )
                 return 'i';
@@ -255,7 +259,7 @@ class Routine extends \StdClass
     /**
      * Executa a rotina.
      */
-    protected function registerStep( $step, $extra = [] )
+    public function registerStep( $step, $extra = [] )
     {
         $routine        = $this->routineID();
         $table          = Config::get( 'logs.executions.table' );

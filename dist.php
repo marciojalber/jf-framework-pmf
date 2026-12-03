@@ -2,7 +2,7 @@
 
 PHPCompiler::run();
 
-class PHPCompiler
+class PHPCompiler extends \StdClass
 {
 	/**
 	 * Arquivo de destino do PHAR e classe do stub.

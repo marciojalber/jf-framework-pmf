@@ -118,24 +118,30 @@ class RoutineHandler extends \StdClass
                 );
                 throw new Error( $msg );
             }
-
+            
             $routine        = new $routine_class;
             $execution      = isset( $this->executions->$alias )
                 ? $this->executions->$alias
                 : null;
-
-            if ( $execution )
-                $execution  = new \DateTime( $execution->date . ' ' . $execution->time );
-
+            $exec           = $execution
+                ? new \DateTime( $execution->date . ' ' . $execution->time )
+                : null;
             $expired        = $routine->active()
-                ? $routine->expired( $execution )
+                ? $routine->expired( $exec )
                 : false;
 
             if ( $this->onlyExpired && !$expired )
                 continue;
 
+            $new_data       = [
+                'class'     => $routine_class,
+                'execution' => $exec
+                    ? $execution->date . ' ' . $execution->time
+                    : null,
+                'expired'   => $expired
+            ];
             $this->routines->$alias = (object) array_merge(
-                ['class' => $routine_class , 'expired'  => $expired ],
+                $new_data,
                 $routine->props()
             );
         }

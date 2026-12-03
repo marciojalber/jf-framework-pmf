@@ -20,6 +20,16 @@ class CSV_Responder extends Responder
      */
     public static function send( $data, $controller_obj )
     {
+        // Desliga todos os buffers de saída ativos
+        while ( ob_get_level() > 0 ) {
+            @ob_end_clean();
+        }
+
+        // Impede o uso do buffering
+        ini_set('output_buffering', 'Off');
+        ini_set('implicit_flush', 1);
+        ob_implicit_flush(1);
+
         $parts          = explode( '\\', get_class( $controller_obj ) );
         array_pop( $parts );
         $control_name   = array_pop( $parts );
@@ -32,38 +42,35 @@ class CSV_Responder extends Responder
             ? array( $data )
             : $data;
         $labels         = array_keys( current( $data ) );
+        $map            = $controller_obj->csvMap();
 
-        foreach ( $controller_obj->csvMap() as $old_label => $new_label )
+        foreach ( $map as $old_label => $new_label )
         {
-            unset( $controller_obj->csvMap()[ $old_label ] );
+            unset( $map );
 
-            $pos_label = array_search( $old_label, $labels );
+            $pos_label  = array_search( $old_label, $labels );
             
             if ( $pos_label !== false )
-            {
                 $labels[ $pos_label ] = $new_label;
-            }
         }
         
-        $file           = new \SplTempFileObject( 100 * 1024 * 1024 );
+        header( "Content-Disposition: attachment; filename=$filename" );
+
+        $file           = fopen( 'php://output', 'w' );
+        fputs( $file, "\xEF\xBB\xBF" ); // UTF-8 BOM
+        
         $separator      = $controller_obj->separator();
         $enclosure      = $controller_obj->enclosure();
-        
-        $file->fputcsv( $labels, $separator, $enclosure );
+        fputcsv( $file, $labels, $separator, $enclosure, '\\' );
 
         foreach ( $data as $row )
-            $file->fputcsv( $row, $separator, $enclosure );
-
-        $file->rewind();
+        {
+            fputcsv( $file, $row, $separator, $enclosure, '\\' );
+            flush(); // força envio da linha
+        }
         
-        $length         = $file->fstat()['size'];
-        $content        = $file->fread( $length );
-        $file           = null;
-
-        header( "Content-Disposition: attachment; filename=$filename" );
-        header( "Content-Length: " . $length );
-        echo "\xEF\xBB\xBF"; // UTF-8 BOM
-        echo $content;
+        fclose( $file );
+        exit();
     }
 
     /**
